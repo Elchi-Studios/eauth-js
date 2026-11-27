@@ -123,7 +123,7 @@ read once when the provider first renders, and:
 | `<SignedOut>` | Renders its children only when nobody is signed in. |
 | `<SignInButton>` | A button that starts a sign-in. Takes the sign-in options as props, and `className`. |
 | `<SignOutButton>` | A button that signs out. Takes `endSession`, `local` and `className`. |
-| `<EAuthButton>` | Sign in with EAuth, as EAuth draws it (`button.js` from the issuer, loaded once), signing in through the provider's client. Look: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`, `neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`, `small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`; and the sign-in options. Allow the issuer in `script-src`. |
+| `<EAuthButton>` | Sign in with EAuth, as EAuth draws it (`button.js` from the issuer, loaded once), signing in through the provider's client. Look: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`, `neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`, `small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`; `oneTap` to offer the signed-in EAuth account right away; and the sign-in options. Allow the issuer in `script-src`. |
 
 Both conditional components render nothing while `loading` is true, so the
 page does not flash the wrong state.

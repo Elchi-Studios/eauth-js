@@ -197,6 +197,7 @@ on as if it had not been there. Only the redirect URI is looked at, so a
 | `signUp(options)` | EAuth's sign-up form: `signIn` with `prompt: "create"`. |
 | `switchAccount(options)` | EAuth's account chooser, to change accounts or add one: `signIn` with `prompt: "select_account"`. |
 | `loadButton()` | Loads `button.js` from the issuer once, which defines `<eauth-button>`. |
+| `oneTap(options)` | Offers the signed-in EAuth account right away: the browser's own dialog (FedCM) where there is one, EAuth's One Tap window elsewhere. Ends at the redirect URI like a sign-in. Options: `locale`, `fedcm: false` for the window only. |
 | `signOut(options)` | Options: `local` to skip the revocation, `endSession` to sign out at EAuth too. |
 | `fetch(input, init)` | `fetch` with the access token attached, keeping a `Request`'s own headers. |
 | `fetchUserInfo()` | The claims of the userinfo endpoint, fetched now. |

@@ -543,6 +543,25 @@ export class EAuth {
     return loadButtonScript(this.config.issuer);
   }
 
+  /**
+   * Offers the signed-in EAuth account right away: the browser's own
+   * dialog (FedCM) where there is one, and EAuth's One Tap window
+   * elsewhere. Either ends at the redirect URI like a sign-in, which
+   * ready() completes. Shows nothing when nobody is signed in at EAuth,
+   * at most once per page.
+   */
+  oneTap(options: { locale?: string; fedcm?: boolean } = {}): Promise<void> {
+    return loadIssuerScript(this.config.issuer, "onetap.js", () => typeof oneTapOf() === "function").then(() => {
+      oneTapOf()?.({
+        clientId: this.config.clientId,
+        redirectUri: this.config.redirectUri,
+        scope: this.config.scope,
+        locale: options.locale,
+        fedcm: options.fedcm,
+      });
+    });
+  }
+
   /** The issuer this client signs in at, without a trailing slash. */
   get issuer(): string {
     return this.config.issuer;
@@ -1298,33 +1317,44 @@ export function buttonAttributes(options: ButtonOptions = {}): Record<string, st
   return out;
 }
 
-const buttonScripts = new Map<string, Promise<void>>();
+const issuerScripts = new Map<string, Promise<void>>();
+
+type OneTap = (options: Record<string, unknown>) => void;
+
+function oneTapOf(): OneTap | undefined {
+  return (globalThis as { EAuthOneTap?: OneTap }).EAuthOneTap;
+}
+
+/** Loads a script of the issuer once per page, unless ready says it ran. */
+function loadIssuerScript(issuer: string, file: string, ready: () => boolean): Promise<void> {
+  if (typeof document === "undefined" || ready()) return Promise.resolve();
+  const src = `${issuer.replace(/\/+$/, "")}/${file}`;
+  let loading = issuerScripts.get(src);
+  if (!loading) {
+    loading = new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        issuerScripts.delete(src);
+        script.remove();
+        reject(new EAuthError(`${src} could not be loaded.`, "button_unavailable"));
+      };
+      document.head.appendChild(script);
+    });
+    issuerScripts.set(src, loading);
+  }
+  return loading;
+}
 
 /**
  * Loads `${issuer}/button.js` once per page, which defines <eauth-button>.
  * Resolves at once where it is defined already, and during server rendering.
  */
 export function loadButtonScript(issuer: string = DEFAULT_ISSUER): Promise<void> {
-  if (typeof document === "undefined" || typeof customElements === "undefined") return Promise.resolve();
-  if (customElements.get("eauth-button")) return Promise.resolve();
-  const base = issuer.replace(/\/+$/, "");
-  let loading = buttonScripts.get(base);
-  if (!loading) {
-    loading = new Promise<void>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = `${base}/button.js`;
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => {
-        buttonScripts.delete(base);
-        script.remove();
-        reject(new EAuthError(`${base}/button.js could not be loaded.`, "button_unavailable"));
-      };
-      document.head.appendChild(script);
-    });
-    buttonScripts.set(base, loading);
-  }
-  return loading;
+  if (typeof customElements === "undefined") return Promise.resolve();
+  return loadIssuerScript(issuer, "button.js", () => customElements.get("eauth-button") !== undefined);
 }
 
 /**

@@ -27,6 +27,8 @@ export default defineComponent({
     organization: String,
     returnTo: String,
     maxAge: Number,
+    /** Also offer the signed-in EAuth account right away (FedCM, or EAuth's One Tap window). */
+    oneTap: Boolean,
   },
   setup(props) {
     const nuxtApp = useNuxtApp();
@@ -40,6 +42,7 @@ export default defineComponent({
       const auth = nuxtApp.$eauth;
       if (!auth || !element.value) return;
       void auth.loadButton().catch(fail);
+      if (props.oneTap) void auth.oneTap({ locale: props.locale }).catch(fail);
       release = bindButton(
         element.value,
         auth,

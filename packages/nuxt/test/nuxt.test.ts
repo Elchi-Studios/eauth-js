@@ -111,6 +111,9 @@ test("EAuthButton draws the issuer's button and signs up through the module's cl
   assert.equal(await button.getAttribute("theme"), "dark");
   await button.locator("button").waitFor();
   assert.equal(stand.buttonLoads, 1, "button.js is loaded once");
+  const offered = (await page.evaluate("window.__eauthOneTap")) as Record<string, unknown> | undefined;
+  assert.equal(offered?.clientId, CLIENT_ID, "One Tap is offered with the module's client");
+  assert.equal(offered?.redirectUri, `${APP}/`);
   await button.locator("button").click();
   await until(() => stand.authorizations.length === 1);
   const q = stand.authorizations[0]!.searchParams;

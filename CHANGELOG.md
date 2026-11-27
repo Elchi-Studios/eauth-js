@@ -20,6 +20,10 @@ For EAuth 2.0.
   start the sign-in when it is pressed, with its scope and storage;
   `buttonAttributes(look)` gives the element's attributes. The `issuer`
   getter says where the client signs in.
+- `oneTap()` offers the signed-in EAuth account right away, through the
+  browser's FedCM dialog or EAuth's One Tap window (`onetap.js` from the
+  issuer), ending at the redirect URI like a sign-in. Every framework's
+  button takes `oneTap` for it.
 
 ### @elchi-studios/eauth-react
 

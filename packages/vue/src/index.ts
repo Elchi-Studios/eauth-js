@@ -180,6 +180,8 @@ export const EAuthButton = defineComponent({
     organization: String,
     returnTo: String,
     maxAge: Number,
+    /** Also offer the signed-in EAuth account right away (FedCM, or EAuth's One Tap window). */
+    oneTap: Boolean,
   },
   setup(props) {
     const state = useEAuth();
@@ -190,6 +192,7 @@ export const EAuthButton = defineComponent({
       const auth = state.client;
       if (!auth || !element.value) return;
       void auth.loadButton().catch(fail);
+      if (props.oneTap) void auth.oneTap({ locale: props.locale }).catch(fail);
       release = bindButton(
         element.value,
         auth,

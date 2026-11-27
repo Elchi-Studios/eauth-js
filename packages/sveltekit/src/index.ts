@@ -35,7 +35,11 @@ export { EAuth, EAuthError };
 export type { ButtonOptions, EAuthConfig, EAuthOrganization, EAuthUser, ReadyResult, SignInOptions, SignOutOptions };
 
 /** What the button action takes: the look, and the sign-in's options. */
-export type ButtonActionOptions = ButtonOptions & Omit<SignInOptions, "prompt">;
+export type ButtonActionOptions = ButtonOptions &
+  Omit<SignInOptions, "prompt"> & {
+    /** Also offer the signed-in EAuth account right away (FedCM, or EAuth's One Tap window). */
+    oneTap?: boolean;
+  };
 
 export interface AuthState {
   /** The signed-in user, or null. */
@@ -145,11 +149,12 @@ export function createAuth(options: CreateAuthOptions): AuthStore {
     if (typeof window === "undefined") return { update() {}, destroy() {} };
     const auth = ensure();
     void auth.loadButton().catch(fail);
+    if (current.oneTap) void auth.oneTap({ locale: current.locale }).catch(fail);
     const release = bindButton(
       node,
       auth,
       () => {
-        const { text, theme: _t, shape: _s, size: _z, variant: _v, width: _w, ...rest } = current;
+        const { text, theme: _t, shape: _s, size: _z, variant: _v, width: _w, oneTap: _o, ...rest } = current;
         return { ...rest, signup: text === "signup" };
       },
       fail,

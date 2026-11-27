@@ -77,6 +77,11 @@ export async function eauth(context: BrowserContext): Promise<Stand> {
     const url = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
 
+    if (url.pathname === "/onetap.js") {
+      return route.fulfill({ status: 200, headers: { "content-type": "text/javascript" },
+        body: "window.EAuthOneTap = function (o) { window.__eauthOneTap = o; };" });
+    }
+
     if (url.pathname === "/button.js") {
       stand.buttonLoads = (stand.buttonLoads ?? 0) + 1;
       return route.fulfill({ status: 200, headers: { "content-type": "text/javascript" }, body: BUTTON_SCRIPT });

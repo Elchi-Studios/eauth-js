@@ -161,7 +161,8 @@ the module's client. Rendered on the server as the bare element.
 Props: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`,
 `neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`,
 `small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`,
-and `loginHint`, `organization`, `returnTo`, `maxAge`. The module tells
+`oneTap` to offer the signed-in EAuth account right away, and
+`loginHint`, `organization`, `returnTo`, `maxAge`. The module tells
 Vue that `eauth-button` is a custom element. Allow the issuer in
 `script-src`.
 

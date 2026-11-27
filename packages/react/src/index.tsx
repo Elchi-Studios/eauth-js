@@ -238,6 +238,8 @@ declare module "react" {
 
 export interface EAuthButtonProps extends ButtonOptions, Omit<SignInOptions, "prompt"> {
   className?: string;
+  /** Also offer the signed-in EAuth account right away (FedCM, or EAuth's One Tap window). */
+  oneTap?: boolean;
 }
 
 /**
@@ -250,7 +252,7 @@ export interface EAuthButtonProps extends ButtonOptions, Omit<SignInOptions, "pr
  *
  * Loads button.js from the issuer once; allow it with script-src.
  */
-export function EAuthButton({ text, theme, shape, size, variant, width, locale, className, ...options }: EAuthButtonProps) {
+export function EAuthButton({ text, theme, shape, size, variant, width, locale, className, oneTap, ...options }: EAuthButtonProps) {
   const { client, setError } = useEAuth();
   const ref = useRef<HTMLElement>(null);
   // The latest options, read at the press, so the binding is made once.
@@ -260,6 +262,12 @@ export function EAuthButton({ text, theme, shape, size, variant, width, locale, 
   useEffect(() => {
     void client.loadButton().catch((err: unknown) => setError?.(err as EAuthError));
   }, [client, setError]);
+
+  useEffect(() => {
+    if (oneTap) void client.oneTap({ locale }).catch((err: unknown) => setError?.(err as EAuthError));
+    // Once per page: the core offers it at most once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, oneTap]);
 
   useEffect(() => {
     const element = ref.current;

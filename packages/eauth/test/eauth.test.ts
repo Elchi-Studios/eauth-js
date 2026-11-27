@@ -1007,3 +1007,8 @@ test("a bound button starts the client's sign-in or sign-up in place of its own"
   await tick();
   assert.equal(b.navigations.length, before);
 });
+
+test("oneTap does nothing where there is no document", async () => {
+  browser();
+  await new EAuth(config).oneTap();
+});

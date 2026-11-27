@@ -68,7 +68,9 @@ signs in through the plugin's client:
 Props: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`,
 `neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`,
 `small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`,
-and for the sign-in `loginHint`, `organization`, `returnTo`, `maxAge`.
+`oneTap` to offer the signed-in EAuth account right away (the browser's
+FedCM dialog, or EAuth's One Tap window), and for the sign-in
+`loginHint`, `organization`, `returnTo`, `maxAge`.
 Allow the issuer in `script-src`.
 
 ## License
