@@ -24,7 +24,30 @@ export interface Stand {
   misroute?: string;
   /** Requests that left for anywhere but the page's own server and the stand-in. */
   unexpected: string[];
+  /** How often a page loaded button.js. */
+  buttonLoads?: number;
 }
+
+/**
+ * A stand-in for EAuth's button.js: an <eauth-button> with a real button
+ * that sends the cancelable eauth-click the real one sends, and shows its
+ * attributes, so a test sees what the components set. The real script is
+ * tested where it is served.
+ */
+const BUTTON_SCRIPT = `customElements.define("eauth-button", class extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({ mode: "open" });
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "EAuth " + (this.getAttribute("text") || "signin");
+    b.addEventListener("click", () => {
+      const ok = this.dispatchEvent(new CustomEvent("eauth-click", { bubbles: true, composed: true, cancelable: true,
+        detail: { signup: this.getAttribute("text") === "signup" } }));
+      if (ok) this.setAttribute("data-own-flow", "1");
+    });
+    root.appendChild(b);
+  }
+});`;
 
 /**
  * Routes every request to the issuer in this context to a stand-in for
@@ -53,6 +76,11 @@ export async function eauth(context: BrowserContext): Promise<Stand> {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+
+    if (url.pathname === "/button.js") {
+      stand.buttonLoads = (stand.buttonLoads ?? 0) + 1;
+      return route.fulfill({ status: 200, headers: { "content-type": "text/javascript" }, body: BUTTON_SCRIPT });
+    }
 
     if (url.pathname === "/authorize") {
       stand.authorizations.push(url);

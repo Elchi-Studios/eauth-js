@@ -11,7 +11,6 @@ Rough order. Nothing here is a promise with a date.
 
 ## Frameworks
 
-- Vue without Nuxt.
 - SolidJS and Angular, if applications on them ask.
 
 ## Not planned

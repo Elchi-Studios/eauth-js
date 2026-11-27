@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EAuth, EAuthError, decodeClaims, type EAuthConfig, type EAuthUser } from "../src/index.ts";
+import {
+  EAuth,
+  EAuthError,
+  bindButton,
+  buttonAttributes,
+  decodeClaims,
+  loadButtonScript,
+  type EAuthConfig,
+  type EAuthUser,
+} from "../src/index.ts";
 import { APP, CLIENT_ID, ISSUER, browser, issueCode, jwt, type Browser } from "./browser.ts";
 
 const config = { clientId: CLIENT_ID, redirectUri: `${APP}/callback`, issuer: ISSUER };
@@ -930,4 +939,71 @@ test("ready completes a sign-in once, however often it is called", async () => {
   assert.equal(a.user?.sub, "user-1");
   assert.equal(a, c);
   assert.equal(grants(b, "authorization_code").length, 1);
+});
+
+// --- sign-up, account switching and the button ---------------------------
+
+test("signUp opens the sign-up form and switchAccount the chooser, with the options", async () => {
+  const b = browser();
+  const auth = new EAuth(config);
+  await auth.signUp({ loginHint: "anna@example.test", locale: "de" });
+  let q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), "create");
+  assert.equal(q.get("login_hint"), "anna@example.test");
+  assert.equal(q.get("ui_locales"), "de");
+  assert.equal(q.get("code_challenge_method"), "S256");
+  await auth.switchAccount({ organization: "acme" });
+  q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), "select_account");
+  assert.equal(q.get("organization"), "acme");
+  assert.equal(q.get("ui_locales"), null);
+});
+
+test("a sign-up comes back like a sign-in", async () => {
+  const b = browser();
+  const auth = new EAuth(config);
+  await auth.signUp();
+  b.answer({ code: issueCode(b) });
+  const result = await auth.handleRedirect();
+  assert.ok(result?.user);
+});
+
+test("the button's attributes leave out what is not set", () => {
+  assert.deepEqual(buttonAttributes({}), {});
+  assert.deepEqual(buttonAttributes({ text: "signup", theme: "dark", width: 320, locale: "" }), {
+    text: "signup",
+    theme: "dark",
+    width: "320",
+  });
+});
+
+test("the button script is not loaded where there is no document", async () => {
+  await loadButtonScript("https://eauth.example.test/");
+  assert.equal(new EAuth({ ...config, issuer: `${ISSUER}/` }).issuer, ISSUER);
+});
+
+test("a bound button starts the client's sign-in or sign-up in place of its own", async () => {
+  const b = browser();
+  const auth = new EAuth(config);
+  const element = new EventTarget() as unknown as HTMLElement;
+  const release = bindButton(element, auth, () => ({ loginHint: "anna@example.test" }));
+  const press = (signup: boolean) => {
+    const event = new CustomEvent("eauth-click", { cancelable: true, detail: { signup } });
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(press(true), true);
+  await tick();
+  let q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), "create");
+  assert.equal(q.get("login_hint"), "anna@example.test");
+  assert.equal(press(false), true);
+  await tick();
+  q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), null);
+  release();
+  const before = b.navigations.length;
+  assert.equal(press(false), false);
+  await tick();
+  assert.equal(b.navigations.length, before);
 });

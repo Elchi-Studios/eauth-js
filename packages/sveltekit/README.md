@@ -121,7 +121,10 @@ and `auth` has:
 
 | Method | |
 |---|---|
-| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `maxAge`, `organization`, `returnTo`, `replace`. |
+| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `locale`, `maxAge`, `organization`, `returnTo`, `replace`. |
+| `signUp(options)` | EAuth's sign-up form. |
+| `switchAccount(options)` | EAuth's account chooser, to change accounts or add one. |
+| `button` | A Svelte action for Sign in with EAuth: `<eauth-button use:auth.button={{ text: "signup", theme: "dark" }}></eauth-button>`. Loads `button.js` from the issuer once, sets the look (`text`, `theme`, `shape`, `size`, `variant`, `width`, `locale`) and signs in through the store's client with the sign-in options. Allow the issuer in `script-src`. |
 | `signOut(options)` | `{ endSession: true }` signs out at EAuth too. |
 | `getAccessToken()` | A valid access token, or `null`; `null` on the server. |
 | `fetch(input, init)` | `fetch` with the access token attached. |

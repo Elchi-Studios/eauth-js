@@ -139,12 +139,31 @@ fetched in the browser with the access token.
 | `user` | Ref: the signed-in user or `null` (`sub`, `name`, `email`, `emailVerified`, `organization`, `claims`). |
 | `loading` | Ref: `true` until the page load's sign-in or restore has finished. |
 | `error` | Ref: an `EAuthError` from the last sign-in, or `null`. `error.code` says what happened. |
-| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `maxAge`, `organization`, `returnTo` (a path as the browser sees it), `replace`. |
+| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `locale`, `maxAge`, `organization`, `returnTo` (a path as the browser sees it), `replace`. |
+| `signUp(options)` | EAuth's sign-up form. |
+| `switchAccount(options)` | EAuth's account chooser, to change accounts or add one. |
 | `signOut(options)` | `{ endSession: true }` signs out at EAuth too. |
 | `getAccessToken()` | A valid access token, or `null`; `null` on the server. |
 | `fetch(input, init)` | `fetch` with the access token attached. |
 
 The `EAuth` instance itself is `useNuxtApp().$eauth`, in the browser.
+
+## The button
+
+`<EAuthButton>` is registered by the module: Sign in with EAuth, as EAuth
+draws it (`button.js` from the issuer, loaded once), signing in through
+the module's client. Rendered on the server as the bare element.
+
+```vue
+<EAuthButton text="signup" theme="dark" shape="pill" />
+```
+
+Props: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`,
+`neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`,
+`small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`,
+and `loginHint`, `organization`, `returnTo`, `maxAge`. The module tells
+Vue that `eauth-button` is a custom element. Allow the issuer in
+`script-src`.
 
 ## License
 

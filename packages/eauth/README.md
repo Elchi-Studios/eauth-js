@@ -193,7 +193,10 @@ on as if it had not been there. Only the redirect URI is looked at, so a
 | `getUser()` | The signed-in user or `null`: `sub`, `name`, `email`, `emailVerified`, `organization` and every claim in `claims`. |
 | `isAuthenticated()` | Whether somebody is signed in. |
 | `getAccessToken()` | A valid access token, or `null`. Starts `ready()` if nothing has, which may be the silent redirect of a restore, and waits for it. |
-| `signIn(options)` | Navigates to EAuth. Options: `prompt` (`"login"`, `"none"`, `"consent"`), `loginHint`, `maxAge` in seconds, `organization`, `returnTo`, `replace`. |
+| `signIn(options)` | Navigates to EAuth. Options: `prompt` (`"login"`, `"none"`, `"consent"`, `"create"`, `"select_account"`), `loginHint`, `locale` (the language of EAuth's pages), `maxAge` in seconds, `organization`, `returnTo`, `replace`. |
+| `signUp(options)` | EAuth's sign-up form: `signIn` with `prompt: "create"`. |
+| `switchAccount(options)` | EAuth's account chooser, to change accounts or add one: `signIn` with `prompt: "select_account"`. |
+| `loadButton()` | Loads `button.js` from the issuer once, which defines `<eauth-button>`. |
 | `signOut(options)` | Options: `local` to skip the revocation, `endSession` to sign out at EAuth too. |
 | `fetch(input, init)` | `fetch` with the access token attached, keeping a `Request`'s own headers. |
 | `fetchUserInfo()` | The claims of the userinfo endpoint, fetched now. |
@@ -208,6 +211,33 @@ framework packages do both.
 `returnTo` only accepts a path on your own origin. Another origin, or a
 path starting with two slashes, which a browser reads as another host, is
 dropped, so it cannot be turned into an open redirect.
+
+## The Sign in with EAuth button
+
+EAuth draws its own button: `button.js` on the issuer defines
+`<eauth-button>`, in the page's language, accessible, under 10 kB and
+without tracking. The framework packages render it as `EAuthButton`.
+Without one, bind it to your client so the client starts the sign-in,
+with its scope and storage:
+
+```js
+import { EAuth, bindButton } from "@elchi-studios/eauth";
+
+const auth = new EAuth({ clientId: "eauth_pub_...", redirectUri: location.origin + "/" });
+await auth.loadButton();
+bindButton(document.querySelector("eauth-button"), auth);
+```
+
+```html
+<eauth-button text="signup" theme="dark"></eauth-button>
+```
+
+`bindButton(element, auth, options?, onError?)` returns the function that
+lets go of the element. `buttonAttributes(look)` turns `{ text, theme,
+shape, size, variant, width, locale }` into the element's attributes.
+Allow the issuer in your `script-src`. On a page without this package,
+the script tag and the element alone work too; see
+[the button](https://docs.elchi.dev/button).
 
 ## Errors
 

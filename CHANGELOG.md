@@ -4,6 +4,44 @@ Every package in this repository is released with the same version. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+For EAuth 2.0.
+
+### @elchi-studios/eauth
+
+- `signUp()` opens EAuth's sign-up form (`prompt: "create"`), and
+  `switchAccount()` its account chooser (`prompt: "select_account"`).
+  `signIn` takes both prompts, and `locale` for the language of EAuth's
+  pages (`ui_locales`).
+- Sign in with EAuth, the button: `loadButton()` and
+  `loadButtonScript(issuer)` load `button.js` from the issuer once, which
+  defines `<eauth-button>`; `bindButton(element, auth)` lets the client
+  start the sign-in when it is pressed, with its scope and storage;
+  `buttonAttributes(look)` gives the element's attributes. The `issuer`
+  getter says where the client signs in.
+
+### @elchi-studios/eauth-react
+
+- `<EAuthButton>`, with the button's look and the sign-in options as
+  props. `signUp` and `switchAccount` in `useEAuth()`.
+
+### @elchi-studios/eauth-vue
+
+- New: EAuth for Vue 3 without Nuxt. `app.use(eauth(options))`,
+  `useEAuth()` with refs, and `<EAuthButton>`.
+
+### @elchi-studios/eauth-sveltekit
+
+- `auth.button`, a Svelte action for `<eauth-button>`. `signUp` and
+  `switchAccount` on the store.
+
+### @elchi-studios/eauth-nuxt
+
+- `<EAuthButton>`, registered by the module, which also tells Vue that
+  `eauth-button` is a custom element. `signUp` and `switchAccount` in
+  `useEAuth()`.
+
 ## 1.0.0
 
 The first release.

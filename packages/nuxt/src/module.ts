@@ -21,6 +21,7 @@
  */
 
 import {
+  addComponent,
   addImports,
   addPlugin,
   addRouteMiddleware,
@@ -69,6 +70,12 @@ export default defineNuxtModule<ModuleOptions>({
     addPlugin({ src: resolve(runtimeDir, "plugin.client"), mode: "client" });
     addImports([{ name: "useEAuth", from: resolve(runtimeDir, "composables") }]);
     addRouteMiddleware({ name: "eauth", path: resolve(runtimeDir, "middleware") });
+    addComponent({ name: "EAuthButton", filePath: resolve(runtimeDir, "components/EAuthButton") });
+    // <eauth-button> is the issuer's custom element, not a Vue component.
+    const vue = nuxt.options.vue as { compilerOptions?: { isCustomElement?: (tag: string) => boolean } };
+    vue.compilerOptions ??= {};
+    const earlier = vue.compilerOptions.isCustomElement;
+    vue.compilerOptions.isCustomElement = (tag) => tag === "eauth-button" || (earlier?.(tag) ?? false);
 
     // Types for useNuxtApp().$eauth. It is undefined on the server.
     addTypeTemplate({

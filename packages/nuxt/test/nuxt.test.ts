@@ -99,6 +99,29 @@ test("nobody signed in: the page hydrates and then says so", async () => {
   await context.close();
 });
 
+test("EAuthButton draws the issuer's button and signs up through the module's client", async () => {
+  const context = await browser!.newContext();
+  const stand = await eauth(context);
+  const { page, problems } = await open(context);
+
+  await page.goto(`${APP}/`);
+  await page.locator("#who", { hasText: "nobody" }).waitFor();
+  const button = page.locator("eauth-button#eauth");
+  assert.equal(await button.getAttribute("text"), "signup");
+  assert.equal(await button.getAttribute("theme"), "dark");
+  await button.locator("button").waitFor();
+  assert.equal(stand.buttonLoads, 1, "button.js is loaded once");
+  await button.locator("button").click();
+  await until(() => stand.authorizations.length === 1);
+  const q = stand.authorizations[0]!.searchParams;
+  assert.equal(q.get("prompt"), "create");
+  assert.equal(q.get("login_hint"), "anna@example.test");
+  assert.equal(q.get("code_challenge_method"), "S256");
+  assert.deepEqual(problems, []);
+  assert.deepEqual(stand.unexpected, []);
+  await context.close();
+});
+
 test("the middleware signs in, returns to the page, and a reload restores silently", async () => {
   const context = await browser!.newContext();
   const stand = await eauth(context);

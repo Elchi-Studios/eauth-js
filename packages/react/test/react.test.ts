@@ -5,7 +5,7 @@ import { act, createElement as h, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { EAuth } from "@elchi-studios/eauth";
-import { EAuthProvider, SignedIn, SignedOut, useEAuth } from "../dist/index.js";
+import { EAuthButton, EAuthProvider, SignedIn, SignedOut, useEAuth } from "../dist/index.js";
 import { APP, CLIENT_ID, ISSUER, browser, issueCode } from "../../eauth/test/browser.ts";
 
 const config = { clientId: CLIENT_ID, redirectUri: `${APP}/callback`, issuer: ISSUER };
@@ -118,4 +118,46 @@ test("a refused sign-in is reported as the error, and the page returns where it 
   assert.equal(location.pathname, "/shop", "declining leads back to where the person was");
   assert.deepEqual(pops, ["popstate"]);
   await act(async () => root.unmount());
+});
+
+test("EAuthButton draws the issuer's button and signs up through the provider's client", async () => {
+  const b = browser();
+  const { container } = dom();
+  const root = createRoot(container as unknown as Element);
+  await act(async () => {
+    root.render(
+      h(EAuthProvider, config, h(EAuthButton, { text: "signup", theme: "dark", width: 320, loginHint: "anna@example.test" })),
+    );
+  });
+  await settle();
+  const element = container.querySelector("eauth-button");
+  assert.ok(element, "the element is rendered");
+  assert.equal(element.getAttribute("text"), "signup");
+  assert.equal(element.getAttribute("theme"), "dark");
+  assert.equal(element.getAttribute("width"), "320");
+  assert.equal(element.getAttribute("shape"), null);
+  const press = new container.ownerDocument.defaultView!.CustomEvent("eauth-click", { cancelable: true, detail: { signup: true } });
+  await act(async () => {
+    element.dispatchEvent(press);
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  assert.equal(press.defaultPrevented, true, "the client starts it, not the button");
+  const q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), "create");
+  assert.equal(q.get("login_hint"), "anna@example.test");
+  assert.equal(q.get("scope"), "openid profile email offline_access");
+  await act(async () => root.unmount());
+});
+
+test("EAuthButton renders on the server as the element alone", () => {
+  const g = globalThis as Record<string, unknown>;
+  const saved = { window: g.window, location: g.location };
+  delete g.window;
+  delete g.location;
+  try {
+    const html = renderToString(h(EAuthProvider, config, h(EAuthButton, { size: "small" })));
+    assert.match(html, /<eauth-button size="small"><\/eauth-button>/);
+  } finally {
+    Object.assign(g, saved);
+  }
 });

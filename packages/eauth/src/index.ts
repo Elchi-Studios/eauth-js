@@ -123,10 +123,18 @@ export interface SignInOptions {
    * "login" asks for the password again even if EAuth remembers the person.
    * "none" shows nothing: the result is a sign-in or, on the redirect, null.
    * "consent" shows the consent screen again.
+   * "create" opens the sign-up form (signUp does this).
+   * "select_account" shows the account chooser, to change accounts or add
+   * one (switchAccount does this).
    */
-  prompt?: "login" | "none" | "consent";
+  prompt?: "login" | "none" | "consent" | "create" | "select_account";
   /** Prefills the address field on the sign-in page. */
   loginHint?: string;
+  /**
+   * The language of the sign-in pages, like "de" or "fr-CH", when it should
+   * not be the browser's: the page's own language, usually.
+   */
+  locale?: string;
   /** Requires a sign-in no older than this many seconds. */
   maxAge?: number;
   /**
@@ -517,6 +525,29 @@ export class EAuth {
     return this.start(options, 0);
   }
 
+  /** Opens EAuth's sign-up form: a sign-in with prompt "create". */
+  signUp(options: Omit<SignInOptions, "prompt"> = {}): Promise<void> {
+    return this.start({ ...options, prompt: "create" }, 0);
+  }
+
+  /** Shows EAuth's account chooser, to change accounts or add one. */
+  switchAccount(options: Omit<SignInOptions, "prompt"> = {}): Promise<void> {
+    return this.start({ ...options, prompt: "select_account" }, 0);
+  }
+
+  /**
+   * Loads the issuer's button script once, which defines <eauth-button>.
+   * The framework packages' EAuthButton components call it.
+   */
+  loadButton(): Promise<void> {
+    return loadButtonScript(this.config.issuer);
+  }
+
+  /** The issuer this client signs in at, without a trailing slash. */
+  get issuer(): string {
+    return this.config.issuer;
+  }
+
   private async start(options: SignInOptions, tries: number, resume = false): Promise<void> {
     browserOnly("signIn");
     this.refuseLoop();
@@ -564,6 +595,7 @@ export class EAuth {
     url.searchParams.set("code_challenge_method", "S256");
     if (options.prompt) url.searchParams.set("prompt", options.prompt);
     if (options.loginHint) url.searchParams.set("login_hint", options.loginHint);
+    if (options.locale) url.searchParams.set("ui_locales", options.locale);
     if (options.maxAge !== undefined) url.searchParams.set("max_age", String(options.maxAge));
     if (org) url.searchParams.set("organization", org);
 
@@ -1234,6 +1266,88 @@ function toOrganization(claims: Record<string, unknown>): EAuthOrganization | un
       ? claims.org_permissions.filter((p): p is string => typeof p === "string")
       : [],
   };
+}
+
+// --- Sign in with EAuth: the button -------------------------------------
+
+/** How <eauth-button> looks (button.js on the issuer). */
+export interface ButtonOptions {
+  /** "signin" (default), "signup" (opens the sign-up form) or "continue". */
+  text?: "signin" | "signup" | "continue";
+  theme?: "light" | "dark" | "neutral";
+  shape?: "rect" | "pill";
+  /** 44, 40 or 32 pixels high. */
+  size?: "large" | "medium" | "small";
+  /** "icon" shows the mark alone, read out by its words. */
+  variant?: "standard" | "icon";
+  /** 200 to 400 pixels; otherwise the button fills its container. */
+  width?: number;
+  /** One of EAuth's 40 languages; otherwise the page's, then the browser's. */
+  locale?: string;
+}
+
+const BUTTON_ATTRIBUTES = ["text", "theme", "shape", "size", "variant", "width", "locale"] as const;
+
+/** The attributes of <eauth-button> for these options. */
+export function buttonAttributes(options: ButtonOptions = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of BUTTON_ATTRIBUTES) {
+    const value = options[name];
+    if (value !== undefined && value !== null && value !== "") out[name] = String(value);
+  }
+  return out;
+}
+
+const buttonScripts = new Map<string, Promise<void>>();
+
+/**
+ * Loads `${issuer}/button.js` once per page, which defines <eauth-button>.
+ * Resolves at once where it is defined already, and during server rendering.
+ */
+export function loadButtonScript(issuer: string = DEFAULT_ISSUER): Promise<void> {
+  if (typeof document === "undefined" || typeof customElements === "undefined") return Promise.resolve();
+  if (customElements.get("eauth-button")) return Promise.resolve();
+  const base = issuer.replace(/\/+$/, "");
+  let loading = buttonScripts.get(base);
+  if (!loading) {
+    loading = new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `${base}/button.js`;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        buttonScripts.delete(base);
+        script.remove();
+        reject(new EAuthError(`${base}/button.js could not be loaded.`, "button_unavailable"));
+      };
+      document.head.appendChild(script);
+    });
+    buttonScripts.set(base, loading);
+  }
+  return loading;
+}
+
+/**
+ * Lets this client start the sign-in when an <eauth-button> is pressed, in
+ * place of the button's own: with the client's scope, storage and options.
+ * Returns the function that lets go of the element again.
+ */
+export function bindButton(
+  element: HTMLElement,
+  auth: EAuth,
+  options: () => Omit<SignInOptions, "prompt"> & { signup?: boolean } = () => ({}),
+  onError?: (error: EAuthError) => void,
+): () => void {
+  const onClick = (event: Event) => {
+    event.preventDefault();
+    const { signup, ...rest } = options();
+    const wantsSignup = signup ?? (event as CustomEvent<{ signup?: boolean }>).detail?.signup === true;
+    (wantsSignup ? auth.signUp(rest) : auth.signIn(rest)).catch((err: unknown) =>
+      onError?.(err instanceof EAuthError ? err : new EAuthError("The sign-in could not start.", "unknown", err)),
+    );
+  };
+  element.addEventListener("eauth-click", onClick);
+  return () => element.removeEventListener("eauth-click", onClick);
 }
 
 /** Same as new EAuth(config). */

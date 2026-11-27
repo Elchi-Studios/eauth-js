@@ -11,12 +11,18 @@
  *
  *   <!-- any component -->
  *   {#if $auth.user}Hello {$auth.user.name}{:else}<button onclick={() => auth.signIn()}>Sign in</button>{/if}
+ *
+ *   <!-- Sign in with EAuth, as EAuth draws it -->
+ *   <eauth-button use:auth.button={{ text: "signup" }}></eauth-button>
  */
 
 import { readable, type Readable } from "svelte/store";
 import {
   EAuth,
   EAuthError,
+  bindButton,
+  buttonAttributes,
+  type ButtonOptions,
   type EAuthConfig,
   type EAuthOrganization,
   type EAuthUser,
@@ -26,7 +32,10 @@ import {
 } from "@elchi-studios/eauth";
 
 export { EAuth, EAuthError };
-export type { EAuthConfig, EAuthOrganization, EAuthUser, ReadyResult, SignInOptions, SignOutOptions };
+export type { ButtonOptions, EAuthConfig, EAuthOrganization, EAuthUser, ReadyResult, SignInOptions, SignOutOptions };
+
+/** What the button action takes: the look, and the sign-in's options. */
+export type ButtonActionOptions = ButtonOptions & Omit<SignInOptions, "prompt">;
 
 export interface AuthState {
   /** The signed-in user, or null. */
@@ -39,6 +48,16 @@ export interface AuthState {
 
 export interface AuthStore extends Readable<AuthState> {
   signIn: (options?: SignInOptions) => Promise<void>;
+  /** EAuth's sign-up form: signIn with prompt "create". */
+  signUp: (options?: Omit<SignInOptions, "prompt">) => Promise<void>;
+  /** EAuth's account chooser, to change accounts or add one. */
+  switchAccount: (options?: Omit<SignInOptions, "prompt">) => Promise<void>;
+  /**
+   * A Svelte action for an <eauth-button> element: loads the issuer's
+   * button once, sets its look, and signs in through this store's client.
+   * `<eauth-button use:auth.button={{ text: "signup", theme: "dark" }}></eauth-button>`
+   */
+  button: (node: HTMLElement, options?: ButtonActionOptions) => { update(options?: ButtonActionOptions): void; destroy(): void };
   signOut: (options?: SignOutOptions) => Promise<void>;
   /** A valid access token for your own API, or null. */
   getAccessToken: () => Promise<string | null>;
@@ -104,16 +123,52 @@ export function createAuth(options: CreateAuthOptions): AuthStore {
     };
   });
 
+  const fail = (err: unknown) => {
+    // A sign-in that could not start (a loop, blocked storage) says why.
+    set({ ...current, error: err instanceof EAuthError ? err : new EAuthError("The sign-in could not start.", "unknown", err) });
+  };
+  const signIn = (o?: SignInOptions) =>
+    ensure()
+      .signIn(o)
+      .catch((err: unknown) => {
+        fail(err);
+        throw err;
+      });
+
+  const button: AuthStore["button"] = (node, options = {}) => {
+    let current = options;
+    const look = () => {
+      for (const name of ["text", "theme", "shape", "size", "variant", "width", "locale"]) node.removeAttribute(name);
+      for (const [k, v] of Object.entries(buttonAttributes(current))) node.setAttribute(k, v);
+    };
+    look();
+    if (typeof window === "undefined") return { update() {}, destroy() {} };
+    const auth = ensure();
+    void auth.loadButton().catch(fail);
+    const release = bindButton(
+      node,
+      auth,
+      () => {
+        const { text, theme: _t, shape: _s, size: _z, variant: _v, width: _w, ...rest } = current;
+        return { ...rest, signup: text === "signup" };
+      },
+      fail,
+    );
+    return {
+      update(next = {}) {
+        current = next;
+        look();
+      },
+      destroy: release,
+    };
+  };
+
   return {
     subscribe: store.subscribe,
-    signIn: (o) =>
-      ensure()
-        .signIn(o)
-        .catch((err: unknown) => {
-          // A sign-in that could not start (a loop, blocked storage) says why.
-          set({ ...current, error: err instanceof EAuthError ? err : new EAuthError("The sign-in could not start.", "unknown", err) });
-          throw err;
-        }),
+    signIn,
+    signUp: (o) => signIn({ ...o, prompt: "create" }),
+    switchAccount: (o) => signIn({ ...o, prompt: "select_account" }),
+    button,
     signOut: (o) => ensure().signOut(o),
     getAccessToken: () => (typeof window === "undefined" ? Promise.resolve(null) : ensure().getAccessToken()),
     fetch: (input, init) => ensure().fetch(input, init),

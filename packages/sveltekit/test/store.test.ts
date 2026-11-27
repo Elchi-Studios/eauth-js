@@ -77,3 +77,48 @@ test("a store that loses its last subscriber and gains a new one keeps the sessi
   assert.equal(again.user?.sub, "user-1");
   assert.equal(b.server.requests.filter((r) => r.body.get("grant_type") === "authorization_code").length, 1);
 });
+
+/** An element as far as the button action uses one. */
+function element() {
+  const attrs = new Map<string, string>();
+  const target = new EventTarget() as EventTarget & {
+    attrs: Map<string, string>;
+    setAttribute(k: string, v: string): void;
+    removeAttribute(k: string): void;
+  };
+  target.attrs = attrs;
+  target.setAttribute = (k, v) => void attrs.set(k, v);
+  target.removeAttribute = (k) => void attrs.delete(k);
+  return target;
+}
+
+test("signUp and switchAccount open the sign-up form and the chooser", async () => {
+  const b = browser();
+  const auth = createAuth(config);
+  await auth.signUp({ locale: "fr" });
+  assert.equal(b.navigations.at(-1)!.searchParams.get("prompt"), "create");
+  assert.equal(b.navigations.at(-1)!.searchParams.get("ui_locales"), "fr");
+  await auth.switchAccount();
+  assert.equal(b.navigations.at(-1)!.searchParams.get("prompt"), "select_account");
+});
+
+test("the button action sets the look and signs in through the store's client", async () => {
+  const b = browser();
+  const auth = createAuth(config);
+  const node = element();
+  const action = auth.button(node as unknown as HTMLElement, { text: "signup", shape: "pill", loginHint: "anna@example.test" });
+  assert.deepEqual(Object.fromEntries(node.attrs), { text: "signup", shape: "pill" });
+  const press = new CustomEvent("eauth-click", { cancelable: true, detail: { signup: true } });
+  node.dispatchEvent(press);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(press.defaultPrevented, true);
+  const q = b.navigations.at(-1)!.searchParams;
+  assert.equal(q.get("prompt"), "create");
+  assert.equal(q.get("login_hint"), "anna@example.test");
+  action.update({ theme: "dark" });
+  assert.deepEqual(Object.fromEntries(node.attrs), { theme: "dark" });
+  action.destroy();
+  const after = new CustomEvent("eauth-click", { cancelable: true });
+  node.dispatchEvent(after);
+  assert.equal(after.defaultPrevented, false);
+});

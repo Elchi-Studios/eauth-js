@@ -26,12 +26,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
   EAuth,
   EAuthError,
+  bindButton,
+  buttonAttributes,
+  type ButtonOptions,
   type EAuthConfig,
   type EAuthOrganization,
   type EAuthUser,
@@ -41,7 +45,7 @@ import {
 } from "@elchi-studios/eauth";
 
 export { EAuth, EAuthError };
-export type { EAuthConfig, EAuthOrganization, EAuthUser, ReadyResult, SignInOptions, SignOutOptions };
+export type { ButtonOptions, EAuthConfig, EAuthOrganization, EAuthUser, ReadyResult, SignInOptions, SignOutOptions };
 
 export interface EAuthContextValue {
   /** The signed-in user, or null. */
@@ -51,6 +55,10 @@ export interface EAuthContextValue {
   /** What went wrong with the last sign-in, if anything. */
   error: EAuthError | null;
   signIn: (options?: SignInOptions) => Promise<void>;
+  /** EAuth's sign-up form: signIn with prompt "create". */
+  signUp: (options?: Omit<SignInOptions, "prompt">) => Promise<void>;
+  /** EAuth's account chooser, to change accounts or add one. */
+  switchAccount: (options?: Omit<SignInOptions, "prompt">) => Promise<void>;
   signOut: (options?: SignOutOptions) => Promise<void>;
   /** A valid access token for your own API, or null. */
   getAccessToken: () => Promise<string | null>;
@@ -58,6 +66,8 @@ export interface EAuthContextValue {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   /** The client, for anything the context does not expose. */
   client: EAuth;
+  /** @internal How the components report a sign-in that could not start. */
+  setError?: (error: EAuthError | null) => void;
 }
 
 const Context = createContext<EAuthContextValue | null>(null);
@@ -132,6 +142,14 @@ export function EAuthProvider({ children, fallback, onReturn, ...config }: EAuth
     },
     [client],
   );
+  const signUp = useCallback(
+    (options?: Omit<SignInOptions, "prompt">) => signIn({ ...options, prompt: "create" }),
+    [signIn],
+  );
+  const switchAccount = useCallback(
+    (options?: Omit<SignInOptions, "prompt">) => signIn({ ...options, prompt: "select_account" }),
+    [signIn],
+  );
   const signOut = useCallback((options?: SignOutOptions) => client.signOut(options), [client]);
   const getAccessToken = useCallback(() => client.getAccessToken(), [client]);
   const authFetch = useCallback(
@@ -140,8 +158,8 @@ export function EAuthProvider({ children, fallback, onReturn, ...config }: EAuth
   );
 
   const value = useMemo<EAuthContextValue>(
-    () => ({ user, loading, error, signIn, signOut, getAccessToken, fetch: authFetch, client }),
-    [user, loading, error, signIn, signOut, getAccessToken, authFetch, client],
+    () => ({ user, loading, error, signIn, signUp, switchAccount, signOut, getAccessToken, fetch: authFetch, client, setError }),
+    [user, loading, error, signIn, signUp, switchAccount, signOut, getAccessToken, authFetch, client],
   );
 
   return <Context.Provider value={value}>{loading && fallback !== undefined ? fallback : children}</Context.Provider>;
@@ -206,5 +224,54 @@ export function SignOutButton({
     <button type="button" className={className} onClick={() => void signOut(options)}>
       {children}
     </button>
+  );
+}
+
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "eauth-button": Record<string, unknown> & { ref?: unknown };
+    }
+  }
+}
+
+export interface EAuthButtonProps extends ButtonOptions, Omit<SignInOptions, "prompt"> {
+  className?: string;
+}
+
+/**
+ * Sign in with EAuth, as EAuth draws it: the issuer's button in the page's
+ * language, which signs in through this provider's client.
+ *
+ *   <EAuthButton />                    Sign in with EAuth
+ *   <EAuthButton text="signup" />      Sign up with EAuth (the sign-up form)
+ *   <EAuthButton theme="dark" shape="pill" size="medium" />
+ *
+ * Loads button.js from the issuer once; allow it with script-src.
+ */
+export function EAuthButton({ text, theme, shape, size, variant, width, locale, className, ...options }: EAuthButtonProps) {
+  const { client, setError } = useEAuth();
+  const ref = useRef<HTMLElement>(null);
+  // The latest options, read at the press, so the binding is made once.
+  const latest = useRef({ ...options, locale, signup: text === "signup" });
+  latest.current = { ...options, locale, signup: text === "signup" };
+
+  useEffect(() => {
+    void client.loadButton().catch((err: unknown) => setError?.(err as EAuthError));
+  }, [client, setError]);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    return bindButton(element, client, () => latest.current, (err) => setError?.(err));
+  }, [client, setError]);
+
+  return (
+    <eauth-button
+      ref={ref}
+      className={className}
+      {...buttonAttributes({ text, theme, shape, size, variant, width, locale })}
+    />
   );
 }

@@ -107,7 +107,9 @@ read once when the provider first renders, and:
 | `user` | The signed-in user or `null`: `sub`, `name`, `email`, `emailVerified`, `organization`, `claims`. |
 | `loading` | `true` until the page load's sign-in or restore has finished. |
 | `error` | An `EAuthError` from the last sign-in, or `null`. `error.code` says what happened. |
-| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `maxAge`, `organization`, `returnTo`, `replace`. |
+| `signIn(options)` | Goes to EAuth. Options: `prompt`, `loginHint`, `locale`, `maxAge`, `organization`, `returnTo`, `replace`. |
+| `signUp(options)` | EAuth's sign-up form. |
+| `switchAccount(options)` | EAuth's account chooser, to change accounts or add one. |
 | `signOut(options)` | `{ endSession: true }` signs out at EAuth too. |
 | `getAccessToken()` | A valid access token, or `null`. |
 | `fetch(input, init)` | `fetch` with the access token attached. |
@@ -121,6 +123,7 @@ read once when the provider first renders, and:
 | `<SignedOut>` | Renders its children only when nobody is signed in. |
 | `<SignInButton>` | A button that starts a sign-in. Takes the sign-in options as props, and `className`. |
 | `<SignOutButton>` | A button that signs out. Takes `endSession`, `local` and `className`. |
+| `<EAuthButton>` | Sign in with EAuth, as EAuth draws it (`button.js` from the issuer, loaded once), signing in through the provider's client. Look: `text` (`signin`, `signup`, `continue`), `theme` (`light`, `dark`, `neutral`), `shape` (`rect`, `pill`), `size` (`large`, `medium`, `small`), `variant` (`standard`, `icon`), `width` (200 to 400), `locale`; and the sign-in options. Allow the issuer in `script-src`. |
 
 Both conditional components render nothing while `loading` is true, so the
 page does not flash the wrong state.

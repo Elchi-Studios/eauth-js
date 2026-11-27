@@ -1,0 +1,61 @@
+{
+  "name": "@elchi-studios/eauth-vue",
+  "version": "1.0.0",
+  "description": "EAuth for Vue 3 without Nuxt: a plugin, a composable and the Sign in with EAuth button.",
+  "keywords": [
+    "eauth",
+    "vue",
+    "oauth2",
+    "openid-connect",
+    "oidc",
+    "pkce",
+    "authentication",
+    "login"
+  ],
+  "license": "MIT",
+  "author": "Elchi Studios (https://elchi.dev)",
+  "homepage": "https://docs.elchi.dev/sdk",
+  "bugs": "https://github.com/Elchi-Studios/eauth-js/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elchi-Studios/eauth-js.git",
+    "directory": "packages/vue"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@elchi-studios/eauth": "^1.0.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-reporter=spec test/*.test.ts",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.14.5",
+    "vue": "^3.5.0"
+  }
+}

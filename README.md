@@ -36,6 +36,7 @@ This repository does all of that, once, for every framework:
 | --- | --- | --- |
 | [`@elchi-studios/eauth`](packages/eauth) | any web page | The core. No dependencies, about 5 kB minified and gzipped. |
 | [`@elchi-studios/eauth-react`](packages/react) | React 18 and 19, Next.js | Provider, `useEAuth()`, `<SignedIn>`, `<SignedOut>` and buttons. |
+| [`@elchi-studios/eauth-vue`](packages/vue) | Vue 3 without Nuxt | A plugin, `useEAuth()` with refs, and `<EAuthButton>`. |
 | [`@elchi-studios/eauth-sveltekit`](packages/sveltekit) | Svelte 4 and 5, SvelteKit | One store with the state and the actions. |
 | [`@elchi-studios/eauth-nuxt`](packages/nuxt) | Nuxt 3 and 4 | A module with `useEAuth()`, an `eauth` route middleware and runtime config. |
 
@@ -112,6 +113,24 @@ if (!user) await auth.signIn();
 The application is created as a public client at
 [panel.elchi.dev](https://panel.elchi.dev). There is no secret to pass,
 because a browser cannot keep one.
+
+## Sign in with EAuth, the button
+
+EAuth draws its own button, so it looks the same on every site and
+speaks the visitor's language: `<EAuthButton>` in React, Vue and Nuxt,
+`use:auth.button` in Svelte, and on any other page, Astro's included,
+the element and one script:
+
+```html
+<script src="https://eauth.me/button.js" async></script>
+<eauth-button client-id="eauth_pub_..." redirect-uri="https://shop.example/callback"></eauth-button>
+```
+
+The components bind it to the package's client, so the sign-in uses its
+scope and storage. On its own, finish the sign-in at the redirect URI
+with the core's `ready()`. For a server that signs in itself (Astro with
+an auth module, say), `login-url="/auth/login"` makes it a link there.
+Details in [the button's docs](https://docs.elchi.dev/button).
 
 ## Design
 
