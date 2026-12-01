@@ -4,7 +4,7 @@ Every package in this repository is released with the same version. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.0.0
 
 For EAuth 2.0.
 

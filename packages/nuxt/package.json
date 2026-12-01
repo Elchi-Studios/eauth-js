@@ -1,6 +1,6 @@
 {
   "name": "@elchi-studios/eauth-nuxt",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "EAuth for Nuxt 3 and 4: a module with useEAuth, an eauth route middleware and runtime config.",
   "keywords": [
     "eauth",
@@ -43,7 +43,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@elchi-studios/eauth": "^1.0.0",
+    "@elchi-studios/eauth": "^2.0.0",
     "@nuxt/kit": "^3.13.0 || ^4.0.0"
   },
   "peerDependencies": {

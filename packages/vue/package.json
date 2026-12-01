@@ -1,6 +1,6 @@
 {
   "name": "@elchi-studios/eauth-vue",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "EAuth for Vue 3 without Nuxt: a plugin, a composable and the Sign in with EAuth button.",
   "keywords": [
     "eauth",
@@ -43,7 +43,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@elchi-studios/eauth": "^1.0.0"
+    "@elchi-studios/eauth": "^2.0.0"
   },
   "peerDependencies": {
     "vue": "^3.4.0"

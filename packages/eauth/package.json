@@ -1,6 +1,6 @@
 {
   "name": "@elchi-studios/eauth",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sign in with EAuth from any web page: OAuth 2.1 and OpenID Connect with PKCE, no client secret, no dependencies.",
   "keywords": [
     "eauth",
